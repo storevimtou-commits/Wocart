@@ -194,7 +194,7 @@ describe("the orders list with a confirmation team", () => {
       nextCursor: null,
     });
     await render();
-    const firsts = Array.from(host.querySelectorAll("tbody tr")).map((row) => row.querySelector("td:nth-child(2)")!.textContent ?? "");
+    const firsts = Array.from(host.querySelectorAll("tbody tr")).map((row) => row.querySelector("td:nth-child(3)")!.textContent ?? "");
     expect(firsts[0]).toMatch(/^ORD-a.+·Facebook or Instagram/);
     expect(firsts[1]).not.toContain("·");
     expect(host.querySelector("tbody")!.textContent).not.toContain("Source unknown");
@@ -235,7 +235,7 @@ describe("the orders list with a confirmation team", () => {
 
   it("shows each customer's phone beside their name", async () => {
     await render();
-    const customers = Array.from(host.querySelectorAll("tbody tr")).map((row) => row.querySelector("td:nth-child(3)")!.textContent);
+    const customers = Array.from(host.querySelectorAll("tbody tr")).map((row) => row.querySelector("td:nth-child(4)")!.textContent);
     expect(customers[0]).toBe("Amel0551234567");
   });
 
