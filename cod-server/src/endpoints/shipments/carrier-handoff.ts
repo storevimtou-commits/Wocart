@@ -138,7 +138,7 @@ interface Prepared {
   cost: ReturnType<typeof costAt>;
 }
 
-type OrderLine = { productName: string; variantId: string | null; quantity: number };
+type OrderLine = { productName: string; variantLabel: string | null; variantId: string | null; quantity: number };
 
 interface HandoffData {
   orders: Map<string, OrderRow>;
@@ -171,7 +171,7 @@ async function loadHandoffData(db: AppDb, company: DeliveryCompanyRow, orderIds:
       .from(orders)
       .where(inArray(orders.id, orderIds)),
     db
-      .select({ orderId: orderProducts.orderId, productName: orderProducts.productName, variantId: orderProducts.variantId, quantity: orderProducts.quantity })
+      .select({ orderId: orderProducts.orderId, productName: orderProducts.productName, variantLabel: orderProducts.variantLabel, variantId: orderProducts.variantId, quantity: orderProducts.quantity })
       .from(orderProducts)
       .where(inArray(orderProducts.orderId, orderIds)),
     db.select({ orderId: shipments.orderId }).from(shipments).where(inArray(shipments.orderId, orderIds)),
@@ -300,7 +300,7 @@ function prepare(
       destination: { wilaya: place!.wilaya, commune: place!.commune },
       amount,
       productDescription: buildProductDescription(
-        lines.map((l) => l.productName),
+        lines,
         order.orderNumber,
         caps.limits.maxDescription ?? DEFAULT_MAX_DESCRIPTION,
       ),

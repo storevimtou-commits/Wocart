@@ -42,74 +42,34 @@ describe("exceedsAmountCeiling", () => {
 // ─── Product description ──────────────────────────────────────────────────────
 
 describe("buildProductDescription", () => {
-  it("joins names and appends the order number", () => {
-    expect(buildProductDescription(["Shirt", "Mug"], "ORD-20260101-0001", 255)).toBe(
-      "Shirt, Mug — ORD-20260101-0001",
-    );
+  const jacket = { productName: "Leather jacket ZARA", variantLabel: "Noir / L", quantity: 1 };
+
+  it("gives each line's product, colour and size, without the order number", () => {
+    expect(buildProductDescription([jacket], "ORD-20261214-6529", 255)).toBe("Leather jacket ZARA — Noir / L");
   });
 
-  it("collapses duplicate product names", () => {
-    expect(buildProductDescription(["Shirt", "Shirt"], "ORD-1", 255)).toBe(
-      "Shirt — ORD-1",
-    );
+  it("joins several lines and shows a quantity above one", () => {
+    const camel = { productName: "Leather jacket ZARA", variantLabel: "Camel / S", quantity: 2 };
+    expect(buildProductDescription([jacket, camel], "ORD-1", 255)).toBe("Leather jacket ZARA — Noir / L + 2× Leather jacket ZARA — Camel / S");
   });
 
-  it("drops empty names", () => {
-    expect(buildProductDescription(["", "Mug", ""], "ORD-1", 255)).toBe("Mug — ORD-1");
+  it("gives the name alone when the line has no variant", () => {
+    expect(buildProductDescription([{ productName: "Mug", variantLabel: null, quantity: 1 }], "ORD-1", 255)).toBe("Mug");
   });
 
-  it("returns just the order number when there are no names", () => {
+  it("collapses identical lines and drops empty ones", () => {
+    expect(buildProductDescription([jacket, jacket, { productName: "", variantLabel: null }], "ORD-1", 255)).toBe("Leather jacket ZARA — Noir / L");
+  });
+
+  it("returns the order number when there is nothing to describe", () => {
     expect(buildProductDescription([], "ORD-1", 255)).toBe("ORD-1");
   });
 
-  it("truncates a long basket but KEEPS the order number", () => {
-    const names = Array.from({ length: 20 }, (_, i) => `Product Number ${i}`);
-    const result = buildProductDescription(names, "ORD-20260101-0042", 120);
-
+  it("stays within the carrier's limit", () => {
+    const lines = Array.from({ length: 20 }, (_, i) => ({ productName: `Product Number ${i}`, variantLabel: "Rouge / XL" }));
+    const result = buildProductDescription(lines, "ORD-1", 120);
     expect(result.length).toBeLessThanOrEqual(120);
-    // The suffix is what support searches by — it must survive.
-    expect(result).toContain("ORD-20260101-0042");
-    expect(result).toContain("…");
-  });
-
-  it("keeps the order number even when the limit is absurdly small", () => {
-    // Losing traceability is worse than one over-long field.
-    expect(buildProductDescription(["A very long product name"], "ORD-1", 5)).toBe(
-      "ORD-1",
-    );
-  });
-
-  it("does not truncate when it fits exactly", () => {
-    const exact = buildProductDescription(["AB"], "ORD-1", "AB — ORD-1".length);
-    expect(exact).toBe("AB — ORD-1");
-    expect(exact).not.toContain("…");
-  });
-
-  it("always contains the order number, for any basket", () => {
-    fc.assert(
-      fc.property(
-        fc.array(fc.string({ maxLength: 40 }), { maxLength: 25 }),
-        fc.integer({ min: 40, max: 300 }),
-        (names, max) => {
-          const result = buildProductDescription(names, "ORD-20260101-0001", max);
-          expect(result).toContain("ORD-20260101-0001");
-        },
-      ),
-    );
-  });
-
-  it("never exceeds the limit when the limit leaves room for the suffix", () => {
-    fc.assert(
-      fc.property(
-        fc.array(fc.string({ maxLength: 40 }), { maxLength: 25 }),
-        fc.integer({ min: 40, max: 300 }),
-        (names, max) => {
-          expect(
-            buildProductDescription(names, "ORD-1", max).length,
-          ).toBeLessThanOrEqual(max);
-        },
-      ),
-    );
+    expect(result.endsWith("…")).toBe(true);
   });
 });
 

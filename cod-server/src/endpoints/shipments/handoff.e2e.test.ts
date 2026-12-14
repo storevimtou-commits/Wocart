@@ -93,7 +93,7 @@ describe("handing one order to a carrier", () => {
     expect(data.shipment).not.toHaveProperty("carrierData");
 
     expect(server.parcel("ECMOCK0000000001")).toMatchObject({ validated: true, reference: "ORD-o1" });
-    expect(server.parcel("ECMOCK0000000001")!.params).toMatchObject({ montant: "1900", code_wilaya: "16", produit: "Robe kabyle — ORD-o1", stop_desk: "0" });
+    expect(server.parcel("ECMOCK0000000001")!.params).toMatchObject({ montant: "1900", code_wilaya: "16", produit: "Robe kabyle", stop_desk: "0" });
     expect(await orderStatus("o1")).toBe("ready");
     expect(await history(data.shipment.id)).toEqual([["handoff", "created"], ["handoff", "validated"]]);
 
@@ -161,15 +161,15 @@ describe("the parcel the carrier receives", () => {
     expect(server.parcel(data.shipment.trackingNumber)!.params.montant).toBe("5600");
   });
 
-  it("names every product and keeps the order number, even when a large basket is cut short", async () => {
+  it("names every product, cutting a large basket short at the carrier's limit", async () => {
     await seedOrder({ id: "small", lines: ["Shirt", "Mug", "Cap"] });
     await seedOrder({ id: "large", lines: Array.from({ length: 40 }, (_, i) => `Produit artisanal numéro ${i + 1}`) });
     await handOff("small");
     await handOff("large");
     const sent = (orderId: string) => server.requests.find((r) => r.path === CREATE && r.searchParams.get("reference") === `ORD-${orderId}`)!.searchParams.get("produit")!;
-    expect(sent("small")).toBe("Shirt, Mug, Cap — ORD-small");
+    expect(sent("small")).toBe("Shirt + Mug + Cap");
     expect(sent("large").length).toBeLessThanOrEqual(255);
-    expect(sent("large").endsWith("— ORD-large")).toBe(true);
+    expect(sent("large").endsWith("…")).toBe(true);
   });
 
   it("an unweighed basket is weighed from its variants", async () => {

@@ -32,32 +32,25 @@ export function exceedsAmountCeiling(
   return limits.maxAmount != null && amount > limits.maxAmount;
 }
 
-/**
- * Build the carrier's product-description string, never losing the order
- * number.
- *
- * The order number is what support and the merchant use to find the parcel, so
- * it is appended last and protected: when the names do not fit, the NAMES are
- * truncated, never the suffix. If even the suffix alone exceeds the limit
- * (no real carrier limit is that small) the suffix wins and is returned as-is
- * — losing traceability is worse than one over-long field.
- */
+export function describeParcelLine(line: { productName: string; variantLabel?: string | null; quantity?: number }): string {
+  const name = line.productName.trim();
+  const variant = (line.variantLabel ?? "").trim();
+  const text = [name, variant].filter(Boolean).join(" — ");
+  return (line.quantity ?? 1) > 1 && text ? `${line.quantity}× ${text}` : text;
+}
+
 export function buildProductDescription(
-  productNames: string[],
+  lines: Array<{ productName: string; variantLabel?: string | null; quantity?: number }>,
   orderNumber: string,
   maxLength: number,
 ): string {
-  const unique = [...new Set(productNames.filter(Boolean))];
+  const unique = [...new Set(lines.map(describeParcelLine).filter(Boolean))];
   if (unique.length === 0) return orderNumber;
 
-  const suffix = ` — ${orderNumber}`;
-  const full = `${unique.join(", ")}${suffix}`;
+  const full = unique.join(" + ");
   if (full.length <= maxLength) return full;
-
-  const room = maxLength - suffix.length - 1; // -1 for the ellipsis
-  if (room <= 0) return orderNumber;
-
-  return `${unique.join(", ").slice(0, room)}…${suffix}`;
+  if (maxLength <= 1) return orderNumber;
+  return `${full.slice(0, maxLength - 1)}…`;
 }
 
 /**
