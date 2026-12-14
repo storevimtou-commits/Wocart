@@ -498,6 +498,9 @@ export function OrdersList() {
                         )}
                       </TableHead>
                     )}
+                    <TableHead className="w-px">
+                      <span className="sr-only">{t("table.product")}</span>
+                    </TableHead>
                     <TableHead>{t("table.order")}</TableHead>
                     <TableHead className="hidden xl:table-cell">{t("table.customer")}</TableHead>
                     <TableHead>{t("table.stage")}</TableHead>

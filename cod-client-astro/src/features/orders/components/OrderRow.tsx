@@ -8,6 +8,7 @@ import type { DeliveryCompany, Driver, OrderListItem } from "@/features/orders/t
 import { OrderStatusCard } from "@/features/orders/components/OrderStatusCard";
 import { OrderRowActions } from "@/features/orders/components/OrderRowActions";
 import { OrderSource } from "@/features/orders/components/OrderSourceCard";
+import { OrderLinePreview } from "@/features/orders/components/OrderLinePreview";
 
 interface RowProps {
   order: OrderListItem;
@@ -139,6 +140,9 @@ export function OrderDesktopRow({ order, selection, selectable = false, showAssi
           <Pick order={order} selection={selection} />
         </TableCell>
       )}
+      <TableCell className="w-px">
+        <OrderLinePreview order={order} />
+      </TableCell>
       <TableCell className="max-w-60">
         <OrderNumber order={order} />
         <span className="mt-0.5 flex min-w-0 max-w-52 items-baseline gap-2 text-xs xl:hidden">
@@ -208,6 +212,7 @@ export function OrderMobileCard({ order, selection, showAssignee = false }: Pick
           <Pick order={order} selection={selection} />
         </div>
       )}
+      <OrderLinePreview order={order} compact />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
           <OrderNumber order={order} className="text-sm" />

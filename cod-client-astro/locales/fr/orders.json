@@ -9,7 +9,8 @@
     "date": "Date",
     "total": "Total",
     "stage": "Étape",
-    "order": "Commande"
+    "order": "Commande",
+    "product": "Produit"
   },
   "actions": {
     "view": "Voir",
