@@ -1,0 +1,53 @@
+name: Velora dashboard deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "preview (test link) or production (app.velora-elegance.site)"
+        type: choice
+        options: [preview, production]
+        default: preview
+
+permissions:
+  contents: read
+
+concurrency:
+  group: velora-dashboard
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: team_FDVlD4xFByuyeGw97059ht8k
+      VERCEL_PROJECT_ID: prj_6BQXQFNfNIWvTGnCcP1hSLt6xJAg
+      DEPLOY_TARGET: vercel
+      PUBLIC_API_URL: https://api.velora-elegance.site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the Vercel key
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: test -n "$VERCEL_TOKEN" || { echo "Add the VERCEL_TOKEN secret in Settings > Secrets and variables > Actions"; exit 1; }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm install --ignore-scripts --no-audit --no-fund
+        working-directory: velora-extensions/order-photos
+      - run: npm run extensions -- add @wocart/studio
+      - run: npm run extensions -- add ./velora-extensions/order-photos
+      - run: npm run extensions -- list
+      - run: npm run build --workspace codflow-client-astro
+      - name: Deploy to Vercel
+        working-directory: cod-client-astro
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ "${{ inputs.target }}" = "production" ]; then
+            npx --yes vercel@latest deploy --prebuilt --prod --token "$VERCEL_TOKEN" | tee url.txt
+          else
+            npx --yes vercel@latest deploy --prebuilt --token "$VERCEL_TOKEN" | tee url.txt
+          fi
+          echo "Deployed: $(tail -1 url.txt)" >> "$GITHUB_STEP_SUMMARY"
